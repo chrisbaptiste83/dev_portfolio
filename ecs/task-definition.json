@@ -1,0 +1,68 @@
+{
+  "family": "dev-portfolio",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::570823560193:role/service-role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::570823560193:role/dev-portfolio-task-role",
+  "containerDefinitions": [
+    {
+      "name": "dev-portfolio",
+      "image": "570823560193.dkr.ecr.us-east-2.amazonaws.com/dev-portfolio:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 3000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "RAILS_ENV", "value": "production" },
+        { "name": "PORT", "value": "3000" },
+        { "name": "SOLID_QUEUE_IN_PUMA", "value": "true" }
+      ],
+      "secrets": [
+        {
+          "name": "RAILS_MASTER_KEY",
+          "valueFrom": "arn:aws:secretsmanager:us-east-2:570823560193:secret:dev-portfolio/RAILS_MASTER_KEY-vdx5Jn"
+        }
+      ],
+      "mountPoints": [
+        {
+          "sourceVolume": "rails-storage",
+          "containerPath": "/rails/storage",
+          "readOnly": false
+        }
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "curl -f http://localhost:3000/up || exit 1"],
+        "interval": 30,
+        "timeout": 10,
+        "retries": 3,
+        "startPeriod": 90
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/dev-portfolio",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ],
+  "volumes": [
+    {
+      "name": "rails-storage",
+      "efsVolumeConfiguration": {
+        "fileSystemId": "fs-028e6b6ec9c6d5cbe",
+        "transitEncryption": "ENABLED",
+        "authorizationConfig": {
+          "accessPointId": "fsap-0ebc5d8e1d78b809c",
+          "iam": "ENABLED"
+        }
+      }
+    }
+  ]
+}
